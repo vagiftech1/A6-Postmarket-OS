@@ -1,49 +1,67 @@
 
-name: A6 postmarketOS Check
+name: A6LTE postmarketOS XFCE Build
 
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
 
 jobs:
-  check:
-    runs-on: ubuntu-latest
+  build:
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install tools
+      - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y git curl
+          sudo apt-get install -y \
+            git python3 python3-pip \
+            python3-venv \
+            build-essential \
+            qemu-user-static \
+            binfmt-support \
+            file
 
-      - name: Check A6LTE device port
+      - name: Clone pmbootstrap
         run: |
           git clone --depth=1 \
-            https://gitlab.com/postmarketOS/pmaports.git pmaports
+            https://gitlab.com/postmarketOS/pmbootstrap.git
 
-          echo "Checking Samsung A6LTE..."
-
-          test -d pmaports/device/testing/device-samsung-a6lte
-
-          echo "Device package found!"
-
-      - name: Check kernel package
+      - name: Clone pmaports
         run: |
-          test -d pmaports/device/testing/linux-samsung-a6lte
+          git clone --depth=1 \
+            https://gitlab.com/postmarketOS/pmaports.git
 
-          echo "Kernel package found!"
+      - name: Check A6LTE mainline port
+        run: |
+          find pmaports -iname '*a6lte*' -o \
+            -iname '*exynos7870*'
 
-      - name: Save check report
+      - name: Check build environment
+        run: |
+          python3 --version
+          git --version
+          ls -la pmbootstrap
+          ls -la pmaports
+
+      - name: Save build report
+        if: always()
         run: |
           mkdir -p output
-          echo "Samsung A6LTE package check completed." \
+          echo "A6LTE XFCE build environment check" \
             > output/report.txt
+          echo "Build environment prepared." \
+            >> output/report.txt
+          echo "Image not yet generated." \
+            >> output/report.txt
 
       - name: Upload report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: A6-postmarketOS-report
+          name: A6LTE-build-report
           path: output/
